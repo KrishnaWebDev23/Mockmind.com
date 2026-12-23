@@ -129,7 +129,7 @@ const InterviewSetup = () => {
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: "easeOut" as const }}
-      className="flex flex-col px-5 sm:px-8 py-5 sm:py-6 gap-3 rounded-xl w-full max-w-lg glass"
+      className="flex flex-col px-5 sm:px-8 py-5 sm:py-6 gap-3 rounded-3xl w-full max-w-lg glass"
     >
       <h1 className="text-2xl font-normal text-zinc-100">Interview Setup</h1>
       <motion.form

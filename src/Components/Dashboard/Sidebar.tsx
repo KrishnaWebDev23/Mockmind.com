@@ -1,5 +1,6 @@
-import { LayoutDashboard, FileText, ChartColumnIncreasing, Settings, X, LogOut, Menu } from 'lucide-react'
-import { useState } from 'react';
+import { LayoutDashboard, FileText, ChartColumnIncreasing, Settings, FileSearch, SlidersHorizontal, X, LogOut, Menu } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useAuthStore } from '../../store/useAuthStore'
 import { supabase } from '../../lib/supabaseClient'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -24,19 +25,70 @@ const navItemVariants = {
   },
 };
 
+type NavItem = {
+  label: string;
+  icon: LucideIcon;
+  nav?: string;
+  comingSoonDescription?: string;
+};
+
+type ComingSoonItem = {
+  label: string;
+  icon: LucideIcon;
+  description: string;
+};
+
 const Sidebar = () => {
     const location = useLocation();
     const [active, setActive] = useState<string>(location.pathname);
     const [isOpen, setIsOpen] = useState(false);
+    const [comingSoonItem, setComingSoonItem] = useState<ComingSoonItem | null>(null);
     const { user, clearUser } = useAuthStore();
     
     const navigate = useNavigate();
-    const navItems = [
+    const navItems: NavItem[] = [
         { label: 'Dashboard', icon: LayoutDashboard, nav: '/dashboard' },
         { label: 'Performance', icon: FileText, nav: '/performance' },
-        { label: 'Resume Analyzer', icon: ChartColumnIncreasing, nav: ''},
-        { label: 'Settings', icon: Settings, nav: ''},
+        {
+          label: 'Resume Analyzer',
+          icon: ChartColumnIncreasing,
+          comingSoonDescription: 'Get personalized feedback on your resume and see how it aligns with the roles you want.',
+        },
+        {
+          label: 'Settings',
+          icon: Settings,
+          comingSoonDescription: 'Manage your account, interview preferences, and other MockMind settings in one place.',
+        },
     ]
+
+    useEffect(() => {
+      if (!comingSoonItem) return;
+
+      const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') setComingSoonItem(null);
+      };
+
+      window.addEventListener('keydown', handleKeyDown);
+      return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [comingSoonItem]);
+
+    const handleNavClick = (item: NavItem) => {
+      setIsOpen(false);
+
+      if (item.comingSoonDescription) {
+        setComingSoonItem({
+          label: item.label,
+          icon: item.label === 'Settings' ? SlidersHorizontal : FileSearch,
+          description: item.comingSoonDescription,
+        });
+        return;
+      }
+
+      if (item.nav) {
+        setActive(item.nav);
+        navigate(item.nav);
+      }
+    };
     
     const handleSignOut = async () => {
        await supabase.auth.signOut();
@@ -99,11 +151,7 @@ const Sidebar = () => {
                       <motion.button
                         key={item.label}
                         variants={navItemVariants}
-                        onClick={() => {
-                          setActive(item.nav);
-                          setIsOpen(false);
-                          navigate(item.nav)
-                        }}
+                        onClick={() => handleNavClick(item)}
                         className={`flex items-center gap-3 px-5 py-2 rounded-lg cursor-pointer
                           ${active === item.nav
                              ? 'bg-white text-black font-medium'
@@ -155,10 +203,7 @@ const Sidebar = () => {
                 return (
                   <button
                     key={item.label}
-                    onClick={() => {
-                      setActive(item.nav)
-                      navigate(item.nav)
-                    }}
+                    onClick={() => handleNavClick(item)}
                     className={`flex items-center gap-3 px-5 py-2 rounded-lg cursor-pointer
                       ${active === item.nav
                          ? 'bg-white text-black font-medium'
@@ -191,6 +236,67 @@ const Sidebar = () => {
              </div>
           </div>
       </div>
+
+      <AnimatePresence>
+        {comingSoonItem && (
+          <motion.div
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <button
+              type="button"
+              aria-label="Close coming soon dialog"
+              onClick={() => setComingSoonItem(null)}
+              className="absolute inset-0 cursor-default bg-black/55 backdrop-blur-md"
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="coming-soon-title"
+              aria-describedby="coming-soon-description"
+              initial={{ opacity: 0, y: 16, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.97 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="relative w-full max-w-md rounded-2xl border border-white/10 bg-zinc-950 p-6 text-white shadow-2xl shadow-black/50 sm:p-8"
+            >
+              <button
+                type="button"
+                aria-label="Close dialog"
+                onClick={() => setComingSoonItem(null)}
+                className="absolute right-4 top-4 rounded-lg p-2 text-white/50 transition hover:bg-white/10 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white">
+                <comingSoonItem.icon size={22} />
+              </div>
+              <p className="mt-6 text-xs font-medium uppercase tracking-[0.2em] text-white/40">
+                Coming soon
+              </p>
+              <h2 id="coming-soon-title" className="mt-2 text-2xl font-semibold">
+                {comingSoonItem.label}
+              </h2>
+              <p
+                id="coming-soon-description"
+                className="mt-3 text-sm leading-6 text-white/55"
+              >
+                {comingSoonItem.description}
+              </p>
+              <button
+                type="button"
+                onClick={() => setComingSoonItem(null)}
+                className="mt-7 w-full rounded-xl bg-white px-4 py-3 text-sm font-medium text-black transition hover:bg-white/85"
+              >
+                Got it
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   )
 }
